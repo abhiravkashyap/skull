@@ -469,6 +469,234 @@ function animate(now) {
   drawParticles(dt);
 
   requestAnimationFrame(animate);
+
+  // Interactive robot mascot
+  const robotCanvas = document.getElementById("robotCanvas");
+  const robotCtx = robotCanvas.getContext("2d");
+  const robotWidth = robotCanvas.width;
+  const robotHeight = robotCanvas.height;
+  const robotCenterX = robotWidth / 2;
+  const robotCenterY = robotHeight / 2 + 16;
+
+  const robotState = {
+    targetX: 0,
+    targetY: 0,
+    currentX: 0,
+    currentY: 0,
+    mode: "friendly",
+    idle: true,
+    phase: 0,
+    wave: 0,
+    scan: 0
+  };
+
+  const ROBOT_MODES = {
+    friendly: { primary: "#38bdf8", glow: "rgba(56, 189, 248, 0.28)", eye: "#67e8f9" },
+    curious: { primary: "#a78bfa", glow: "rgba(167, 139, 250, 0.28)", eye: "#c4b5fd" },
+    alert: { primary: "#fb7185", glow: "rgba(251, 113, 133, 0.28)", eye: "#fecdd3" }
+  };
+
+  function updateRobotPointer(clientX, clientY) {
+    const rect = robotCanvas.getBoundingClientRect();
+    const x = (clientX - rect.left) * (robotWidth / rect.width);
+    const y = (clientY - rect.top) * (robotHeight / rect.height);
+    robotState.targetX = Math.max(-1, Math.min(1, (x - robotCenterX) / (robotWidth * 0.5)));
+    robotState.targetY = Math.max(-1, Math.min(1, (y - robotCenterY) / (robotHeight * 0.5)));
+  }
+
+  robotCanvas.addEventListener("pointermove", (e) => updateRobotPointer(e.clientX, e.clientY));
+  robotCanvas.addEventListener("pointerleave", () => {
+    robotState.targetX = 0;
+    robotState.targetY = 0;
+  });
+  robotCanvas.addEventListener("click", () => {
+    robotState.wave = 1;
+    robotState.scan = 1;
+  });
+
+  document.getElementById("robotModeButtons").addEventListener("click", (e) => {
+    const button = e.target.closest("button[data-mode]");
+    if (!button) return;
+    document.querySelectorAll("#robotModeButtons button").forEach((item) => item.classList.remove("active"));
+    button.classList.add("active");
+    robotState.mode = button.dataset.mode;
+    robotState.scan = 1;
+  });
+
+  document.getElementById("robotIdle").addEventListener("change", (e) => {
+    robotState.idle = e.target.checked;
+  });
+
+  function drawRobot(time) {
+    const dt = 1 / 60;
+    const mode = ROBOT_MODES[robotState.mode];
+    const bob = robotState.idle ? Math.sin(robotState.phase) * 6 : 0;
+    const headX = robotCenterX + robotState.currentX * 14;
+    const headY = robotCenterY - 28 + robotState.currentY * 10 + bob;
+    const tilt = robotState.currentX * 0.08;
+
+    robotState.phase += dt * 2.4;
+    robotState.wave = Math.max(0, robotState.wave - dt * 0.8);
+    robotState.scan = Math.max(0, robotState.scan - dt * 0.7);
+
+    robotCtx.save();
+    robotCtx.fillStyle = "rgba(2, 6, 23, 0.55)";
+    robotCtx.beginPath();
+    robotCtx.ellipse(robotCenterX, robotCenterY + 150, 88, 16, 0, 0, Math.PI * 2);
+    robotCtx.fill();
+    robotCtx.restore();
+
+    const aura = robotCtx.createRadialGradient(headX, headY, 20, headX, headY, 150);
+    aura.addColorStop(0, mode.glow);
+    aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+    robotCtx.fillStyle = aura;
+    robotCtx.beginPath();
+    robotCtx.arc(headX, headY, 150, 0, Math.PI * 2);
+    robotCtx.fill();
+
+    robotCtx.save();
+    robotCtx.translate(headX, headY);
+    robotCtx.rotate(tilt);
+
+    // Antenna
+    robotCtx.strokeStyle = "#cbd5e1";
+    robotCtx.lineWidth = 7;
+    robotCtx.lineCap = "round";
+    robotCtx.beginPath();
+    robotCtx.moveTo(0, -74);
+    robotCtx.lineTo(18, -112);
+    robotCtx.stroke();
+    robotCtx.fillStyle = mode.primary;
+    robotCtx.beginPath();
+    robotCtx.arc(20, -114, 11, 0, Math.PI * 2);
+    robotCtx.fill();
+
+    // Ears
+    robotCtx.fillStyle = "#64748b";
+    robotCtx.strokeStyle = "#0f172a";
+    robotCtx.lineWidth = 6;
+    robotCtx.beginPath();
+    robotCtx.roundRect(-104, -40, 24, 62, 10);
+    robotCtx.roundRect(80, -40, 24, 62, 10);
+    robotCtx.fill();
+    robotCtx.stroke();
+
+    // Head
+    robotCtx.fillStyle = "#dbeafe";
+    robotCtx.strokeStyle = "#0f172a";
+    robotCtx.lineWidth = 8;
+    robotCtx.beginPath();
+    robotCtx.roundRect(-82, -74, 164, 118, 32);
+    robotCtx.fill();
+    robotCtx.stroke();
+
+    // Face screen
+    robotCtx.fillStyle = "#0f172a";
+    robotCtx.beginPath();
+    robotCtx.roundRect(-63, -50, 126, 66, 22);
+    robotCtx.fill();
+
+    // Tracking eyes
+    const eyeX = robotState.currentX * 8;
+    const eyeY = robotState.currentY * 5;
+    [-31, 31].forEach((x) => {
+      robotCtx.fillStyle = mode.eye;
+      robotCtx.shadowColor = mode.eye;
+      robotCtx.shadowBlur = robotState.mode === "alert" ? 18 : 10;
+      robotCtx.beginPath();
+      robotCtx.arc(x + eyeX, -20 + eyeY, 10, 0, Math.PI * 2);
+      robotCtx.fill();
+    });
+    robotCtx.shadowBlur = 0;
+
+    // Mouth
+    robotCtx.strokeStyle = mode.eye;
+    robotCtx.lineWidth = 5;
+    robotCtx.beginPath();
+    if (robotState.mode === "curious") {
+      robotCtx.arc(4, -2, 18, 0.15 * Math.PI, 0.85 * Math.PI);
+    } else if (robotState.mode === "alert") {
+      robotCtx.moveTo(-18, 3);
+      robotCtx.lineTo(18, 3);
+    } else {
+      robotCtx.arc(0, -8, 24, 0.12 * Math.PI, 0.88 * Math.PI);
+    }
+    robotCtx.stroke();
+
+    if (robotState.scan > 0) {
+      robotCtx.strokeStyle = mode.primary;
+      robotCtx.globalAlpha = robotState.scan;
+      robotCtx.lineWidth = 3;
+      robotCtx.beginPath();
+      robotCtx.moveTo(-58, -35);
+      robotCtx.lineTo(58, -35);
+      robotCtx.moveTo(-58, -35);
+      robotCtx.lineTo(-58 + robotState.scan * 116, -35);
+      robotCtx.stroke();
+      robotCtx.globalAlpha = 1;
+    }
+
+    robotCtx.restore();
+
+    // Body
+    robotCtx.save();
+    robotCtx.translate(headX, headY);
+    robotCtx.fillStyle = "#94a3b8";
+    robotCtx.strokeStyle = "#0f172a";
+    robotCtx.lineWidth = 7;
+    robotCtx.beginPath();
+    robotCtx.roundRect(-72, 58, 144, 112, 24);
+    robotCtx.fill();
+    robotCtx.stroke();
+
+    robotCtx.fillStyle = mode.primary;
+    robotCtx.beginPath();
+    robotCtx.roundRect(-42, 78, 84, 48, 14);
+    robotCtx.fill();
+    robotCtx.fillStyle = "#f8fafc";
+    robotCtx.beginPath();
+    robotCtx.arc(-18, 102, 7, 0, Math.PI * 2);
+    robotCtx.fill();
+    robotCtx.fillStyle = mode.eye;
+    robotCtx.beginPath();
+    robotCtx.arc(9, 102, 7, 0, Math.PI * 2);
+    robotCtx.fill();
+
+    // Arms
+    const waveAngle = robotState.wave > 0 ? -0.9 - robotState.wave * 0.7 : -0.2;
+    robotCtx.strokeStyle = "#94a3b8";
+    robotCtx.lineWidth = 18;
+    robotCtx.lineCap = "round";
+    robotCtx.beginPath();
+    robotCtx.moveTo(-72, 78);
+    robotCtx.lineTo(-112, 122);
+    robotCtx.moveTo(72, 78);
+    robotCtx.lineTo(112 + Math.sin(waveAngle) * 26, 122 + Math.cos(waveAngle) * 20);
+    robotCtx.stroke();
+
+    // Feet
+    robotCtx.fillStyle = "#64748b";
+    robotCtx.beginPath();
+    robotCtx.roundRect(-52, 158, 40, 22, 10);
+    robotCtx.roundRect(12, 158, 40, 22, 10);
+    robotCtx.fill();
+    robotCtx.restore();
+  }
+
+  let robotLastTime = performance.now();
+  function animateRobot(now) {
+    const dt = Math.min(0.05, (now - robotLastTime) / 1000);
+    robotLastTime = now;
+    const lerp = 1 - Math.pow(0.001, dt);
+    robotState.currentX += (robotState.targetX - robotState.currentX) * lerp;
+    robotState.currentY += (robotState.targetY - robotState.currentY) * lerp;
+
+    robotCtx.clearRect(0, 0, robotWidth, robotHeight);
+    drawRobot(now / 1000);
+    requestAnimationFrame(animateRobot);
+  }
+
+  requestAnimationFrame(animateRobot);
 }
 
 requestAnimationFrame(animate);

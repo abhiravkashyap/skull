@@ -191,7 +191,7 @@ canvas {
 
 .mascot-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
   align-items: start;
 }
@@ -243,17 +243,36 @@ canvas {
   background: #081221;
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1120px) {
   body {
     padding: 18px;
   }
 
   .mascot-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .robot-panel {
+    grid-column: 1 / -1;
+  }
+
+  .robot-panel .stage-card {
+    max-width: 520px;
+    margin: 0 auto;
   }
 
   .shark-panel iframe {
     height: 720px;
+  }
+}
+
+@media (max-width: 760px) {
+  .mascot-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .robot-panel {
+    grid-column: auto;
   }
 }
 

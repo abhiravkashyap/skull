@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Skull &amp; Shark Mascots</title>
+  <title>Mascot Arena</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <main class="mascot-showcase">
     <header class="showcase-header">
       <span class="eyebrow">Mascot Arena</span>
-      <h1>Skull &amp; Shark</h1>
-      <p>Two mascots, two moods, one tab.</p>
+      <h1>Skull, Shark &amp; Robot</h1>
+      <p>Three mascots, plenty of personality.</p>
     </header>
 
     <section class="mascot-grid" aria-label="Interactive mascots">
@@ -58,6 +58,30 @@
           <span>Swim &amp; Chomp</span>
         </div>
         <iframe title="Interactive shark mascot" src="./shark-mascot-with-sound/index.html" aria-label="Shark mascot preview"></iframe>
+      </article>
+
+      <article class="mascot-panel robot-panel">
+        <div class="panel-heading">
+          <h2>Robot</h2>
+          <span>Scan &amp; Beep</span>
+        </div>
+        <div class="stage-card">
+          <canvas id="robotCanvas" width="520" height="420"></canvas>
+        </div>
+        <section class="controls" aria-label="Robot controls">
+          <div class="control-group">
+            <span class="label">Mode</span>
+            <div class="mood-buttons" id="robotModeButtons">
+              <button type="button" data-mode="friendly" class="active">Friendly</button>
+              <button type="button" data-mode="curious">Curious</button>
+              <button type="button" data-mode="alert">Alert</button>
+            </div>
+          </div>
+          <label class="toggle-group" for="robotIdle">
+            <input type="checkbox" id="robotIdle" checked />
+            <span>Idle Motion</span>
+          </label>
+        </section>
       </article>
     </section>
   </main>
